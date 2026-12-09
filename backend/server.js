@@ -4,6 +4,7 @@ import { initDb } from "./src/config/initDb.js";
 import { logger } from "./src/middleware/logger.js";
 import { notFound } from "./src/middleware/notFound.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
+import { protect } from "./src/middleware/authMiddleware.js";
 import expenseRoutes from "./src/routes/expenseRoutes.js";
 import authRoutes from "./src/routes/authRoutes.js";
 
@@ -23,10 +24,11 @@ app.get("/api/health", (req, res) => {
 });
 
 app.get("/api/about", (req, res) => {
-  res.json({ project: "SpendWise", version: "v1.0.0" });
+  res.json({ project: "SpendWise", version: "v1.1.0" });
 });
 
-app.use("/api/expenses", expenseRoutes);
+// expenses are private: the user must be logged in
+app.use("/api/expenses", protect, expenseRoutes);
 app.use("/api/auth", authRoutes);
 
 // these two must stay after all routes
