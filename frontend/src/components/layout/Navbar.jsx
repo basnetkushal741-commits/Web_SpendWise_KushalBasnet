@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Container from "./Container";
 import Logo from "./Logo";
 import Button from "../ui/Button";
+import { useAuth } from "../../hooks/useAuth";
 
 // plain <a href="/#..."> so the links also work when you are on /login or /terms
 const links = [
@@ -13,6 +14,19 @@ const links = [
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function closeMenu() {
+    setOpen(false);
+  }
+
+  async function handleLogout() {
+    await logout();
+    closeMenu();
+    navigate("/");
+  }
+
   return (
     <header className="sticky top-0 z-20 bg-white/90 backdrop-blur">
       <Container className="flex h-21 items-center justify-between">
@@ -28,14 +42,30 @@ export default function Navbar() {
             </a>
           ))}
         </nav>
+
         <div className="hidden items-center gap-3 md:flex">
-          <Button as={Link} to="/login" variant="ghost">
-            Log in
-          </Button>
-          <Button as={Link} to="/register">
-            Get started
-          </Button>
+          {user ? (
+            <>
+              <span className="text-sm text-slate-600">Hi, {user.name}</span>
+              <Button as={Link} to="/dashboard" variant="ghost">
+                Dashboard
+              </Button>
+              <Button variant="outline" onClick={handleLogout}>
+                Log out
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button as={Link} to="/login" variant="ghost">
+                Log in
+              </Button>
+              <Button as={Link} to="/register">
+                Get started
+              </Button>
+            </>
+          )}
         </div>
+
         <button
           type="button"
           className="min-h-11 rounded-lg px-4 font-semibold text-slate-700 hover:bg-slate-100 md:hidden"
@@ -45,6 +75,7 @@ export default function Navbar() {
           {open ? "Close" : "Menu"}
         </button>
       </Container>
+
       {open && (
         <div className="border-t border-slate-200 bg-white md:hidden">
           <Container className="flex flex-col gap-1 py-3">
@@ -52,19 +83,43 @@ export default function Navbar() {
               <a
                 key={link.label}
                 href={link.href}
-                onClick={() => setOpen(false)}
+                onClick={closeMenu}
                 className="rounded-lg px-3 py-3 text-base text-slate-700 hover:bg-slate-100"
               >
                 {link.label}
               </a>
             ))}
             <div className="mt-2 flex flex-col gap-2">
-              <Button as={Link} to="/login" variant="outline">
-                Log in
-              </Button>
-              <Button as={Link} to="/register">
-                Get started
-              </Button>
+              {user ? (
+                <>
+                  <p className="px-3 text-sm text-slate-600">
+                    Signed in as {user.name}
+                  </p>
+                  <Button
+                    as={Link}
+                    to="/dashboard"
+                    variant="outline"
+                    onClick={closeMenu}
+                  >
+                    Dashboard
+                  </Button>
+                  <Button onClick={handleLogout}>Log out</Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    as={Link}
+                    to="/login"
+                    variant="outline"
+                    onClick={closeMenu}
+                  >
+                    Log in
+                  </Button>
+                  <Button as={Link} to="/register" onClick={closeMenu}>
+                    Get started
+                  </Button>
+                </>
+              )}
             </div>
           </Container>
         </div>
