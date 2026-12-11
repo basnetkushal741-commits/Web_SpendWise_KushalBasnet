@@ -1,5 +1,6 @@
 import express from "express";
 import cookieParser from "cookie-parser";
+import cors from "cors";
 import { initDb } from "./src/config/initDb.js";
 import { logger } from "./src/middleware/logger.js";
 import { notFound } from "./src/middleware/notFound.js";
@@ -11,6 +12,13 @@ import authRoutes from "./src/routes/authRoutes.js";
 const app = express();
 const PORT = 8000;
 
+// allow the React app to call this API and send the login cookie
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    credentials: true,
+  }),
+);
 app.use(express.json());
 app.use(cookieParser());
 app.use(logger);
