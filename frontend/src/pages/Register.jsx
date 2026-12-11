@@ -6,10 +6,11 @@ import PasswordInput from "../components/ui/PasswordInput";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 import { validateRegister } from "../utils/validators";
-import { registerUser } from "../services/authService";
+import { useAuth } from "../hooks/useAuth";
 
 export default function Register() {
   const navigate = useNavigate();
+  const { register } = useAuth();
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -35,7 +36,7 @@ export default function Register() {
 
     setLoading(true);
     try {
-      await registerUser(form);
+      await register(form);
       navigate("/login", { state: { registered: true } });
     } catch (error) {
       setApiError(error.message);
