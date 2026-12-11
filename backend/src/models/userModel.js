@@ -36,3 +36,33 @@ RETURNING ${PUBLIC_COLUMNS}`,
   );
   return result.rows[0];
 }
+
+export async function upsertAdmin(name, email, passwordHash) {
+  await pool.query(
+    `INSERT INTO users (name, email, password_hash, role)
+VALUES ($1, $2, $3, 'admin')
+ON CONFLICT (email) DO UPDATE SET role = 'admin'`,
+    [name, email, passwordHash],
+  );
+}
+
+export async function findAllWithStats() {
+  const result = await pool.query(`
+SELECT u.id, u.name, u.email, u.role, u.created_at,
+COUNT(e.id)::int AS expense_count,
+COALESCE(SUM(e.amount), 0)::float8 AS total_spent
+FROM users u
+LEFT JOIN expenses e ON e.user_id = u.id
+GROUP BY u.id
+ORDER BY u.id
+`);
+  return result.rows;
+}
+
+export async function updateRole(id, role) {
+  const result = await pool.query(
+    `UPDATE users SET role = $1 WHERE id = $2 RETURNING ${PUBLIC_COLUMNS}`,
+    [role, id],
+  );
+  return result.rows[0];
+}
