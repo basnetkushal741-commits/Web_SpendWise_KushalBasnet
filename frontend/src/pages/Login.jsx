@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthCard from "../components/auth/AuthCard";
 import Input from "../components/ui/Input";
 import PasswordInput from "../components/ui/PasswordInput";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 import { validateLogin } from "../utils/validators";
-import { loginUser } from "../services/authService";
+import { useAuth } from "../hooks/useAuth";
 
 export default function Login() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { login } = useAuth();
   const [form, setForm] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState("");
@@ -34,8 +36,10 @@ export default function Login() {
 
     setLoading(true);
     try {
-      const data = await loginUser(form);
-      setSuccess(`Welcome back, ${data.user.name}!`);
+      await login(form);
+      navigate(location.state?.from?.pathname || "/dashboard", {
+        replace: true,
+      });
     } catch (error) {
       setApiError(error.message);
     } finally {
