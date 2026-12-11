@@ -7,7 +7,7 @@ import {
   cookieOptions,
   clearCookieOptions,
 } from "../utils/token.js";
-import { createUser, findByEmail, findById } from "../models/userModel.js";
+import { createUser, findByEmail } from "../models/userModel.js";
 
 export async function register(req, res) {
   const error = validateRegister(req.body);
@@ -51,12 +51,8 @@ export async function login(req, res) {
   });
 }
 
-export async function me(req, res) {
-  const user = await findById(req.userId);
-  if (!user) {
-    throw new AppError("User no longer exists", 401);
-  }
-  res.json({ user });
+export function me(req, res) {
+  res.json({ user: req.user });
 }
 
 export function logout(req, res) {
