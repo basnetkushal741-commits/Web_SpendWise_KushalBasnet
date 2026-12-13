@@ -1,4 +1,11 @@
-export default function Input({ label, id, error, className = "", ...props }) {
+export default function Input({
+  label,
+  id,
+  error,
+  hint,
+  className = "",
+  ...props
+}) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium text-slate-700">
@@ -14,7 +21,11 @@ focus:border-brand-500 focus:ring-4 focus:ring-brand-100 ${
         } ${className}`}
         {...props}
       />
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error ? (
+        <p className="text-sm text-red-600">{error}</p>
+      ) : (
+        hint && <p className="text-sm text-slate-500">{hint}</p>
+      )}
     </div>
   );
 }
