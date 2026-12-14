@@ -86,6 +86,7 @@ export default function Register() {
           name="password"
           label="Password"
           autoComplete="new-password"
+          hint="At least 8 characters, with a letter and a number"
           value={form.password}
           onChange={handleChange}
           error={errors.password}

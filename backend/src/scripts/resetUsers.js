@@ -1,7 +1,6 @@
 import pool from "../config/db.js";
-try {
-  await pool.query("DROP TABLE IF EXISTS users");
-  console.log("users table dropped. Restart the server to create it again.");
-} finally {
-  await pool.end();
-}
+
+// deletes every user AND their expenses (expenses are linked to users)
+await pool.query("TRUNCATE TABLE users RESTART IDENTITY CASCADE");
+console.log("All users and expenses deleted. Restart the server to create the admin again.");
+await pool.end();

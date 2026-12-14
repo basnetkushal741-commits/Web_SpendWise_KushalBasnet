@@ -5,9 +5,10 @@ import { initDb } from "./src/config/initDb.js";
 import { logger } from "./src/middleware/logger.js";
 import { notFound } from "./src/middleware/notFound.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
-import { protect } from "./src/middleware/authMiddleware.js";
+import { protect, authorize } from "./src/middleware/authMiddleware.js";
 import expenseRoutes from "./src/routes/expenseRoutes.js";
 import authRoutes from "./src/routes/authRoutes.js";
+import userRoutes from "./src/routes/userRoutes.js";
 
 const app = express();
 const PORT = 8000;
@@ -32,12 +33,14 @@ app.get("/api/health", (req, res) => {
 });
 
 app.get("/api/about", (req, res) => {
-  res.json({ project: "SpendWise", version: "v1.1.0" });
+  res.json({ project: "SpendWise", version: "v1.2.0" });
 });
 
-// expenses are private: the user must be logged in
-app.use("/api/expenses", protect, expenseRoutes);
 app.use("/api/auth", authRoutes);
+// logged-in users only (each user sees their own expenses)
+app.use("/api/expenses", protect, expenseRoutes);
+// admins only
+app.use("/api/users", protect, authorize("admin"), userRoutes);
 
 // these two must stay after all routes
 app.use(notFound);
