@@ -24,10 +24,11 @@ export default function AuthProvider({ children }) {
     // /me returns the full user, including created_at
     const data = await getCurrentUser();
     setUser(data.user);
+    return data.user;
   }
 
-  async function register(details) {
-    await registerUser(details);
+  async function register(formData) {
+    await registerUser(formData);
   }
 
   async function logout() {
@@ -44,6 +45,8 @@ export default function AuthProvider({ children }) {
         login,
         register,
         logout,
+        // after the profile or picture changes
+        updateUser: (changes) => setUser((current) => ({ ...current, ...changes })),
       }}
     >
       {children}
