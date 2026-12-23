@@ -13,6 +13,10 @@ note VARCHAR(255) NOT NULL DEFAULT '',
 created_at TIMESTAMP NOT NULL DEFAULT NOW()
 )
 `);
+  // added in Sprint 5
+  await pool.query(
+    "ALTER TABLE expenses ADD COLUMN IF NOT EXISTS receipt_path TEXT",
+  );
   await pool.query(
     "CREATE INDEX IF NOT EXISTS expenses_user_id_idx ON expenses (user_id)",
   );
@@ -23,7 +27,7 @@ created_at TIMESTAMP NOT NULL DEFAULT NOW()
 const SELECT_EXPENSE = `
 SELECT e.id, e.user_id, e.title, e.amount::float8 AS amount, e.category,
 to_char(e.expense_date, 'YYYY-MM-DD') AS expense_date,
-e.note, e.created_at, u.name AS user_name
+e.note, e.receipt_path, e.created_at, u.name AS user_name
 FROM expenses e
 JOIN users u ON u.id = e.user_id
 `;
@@ -94,4 +98,12 @@ export async function remove(id) {
   if (!expense) return undefined;
   await pool.query("DELETE FROM expenses WHERE id = $1", [id]);
   return expense;
+}
+
+export async function setReceipt(id, receiptPath) {
+  await pool.query("UPDATE expenses SET receipt_path = $1 WHERE id = $2", [
+    receiptPath,
+    id,
+  ]);
+  return findById(id);
 }
