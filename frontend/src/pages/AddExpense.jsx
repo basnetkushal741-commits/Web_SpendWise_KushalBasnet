@@ -1,30 +1,29 @@
 import { useNavigate } from "react-router-dom";
-import PageHeader from "../components/layout/PageHeader";
-import Container from "../components/layout/Container";
 import Card from "../components/ui/Card";
 import ExpenseForm from "../components/expenses/ExpenseForm";
-import { createExpense } from "../api/expense";
+import { createExpense, uploadReceipt } from "../api/expense";
 
 export default function AddExpense() {
   const navigate = useNavigate();
 
-  async function handleSubmit(data) {
-    await createExpense(data);
-    navigate("/expenses", { state: { notice: "Expense added" } });
+  async function handleSubmit(data, receipt) {
+    const expense = await createExpense(data);
+    let notice = "Expense added";
+    if (receipt) {
+      try {
+        await uploadReceipt(expense.id, receipt);
+      } catch (err) {
+        notice = `Expense added, but the receipt was not saved: ${err.message}`;
+      }
+    }
+    navigate("/expenses", { state: { notice } });
   }
 
   return (
-    <>
-      <PageHeader
-        badge="New expense"
-        title="Add expense"
-        subtitle="Write down what you spent so you can track it later."
-      />
-      <Container className="py-10">
-        <Card className="mx-auto max-w-2xl bg-white">
-          <ExpenseForm submitLabel="Add expense" onSubmit={handleSubmit} />
-        </Card>
-      </Container>
-    </>
+    <Card className="w-full !p-6 sm:!p-8">
+      <h1 className="text-[28px] font-bold tracking-tight">Add New Expense</h1>
+      <p className="mt-1 mb-6 text-[15px] text-muted">Fill in the details below to add an expense.</p>
+      <ExpenseForm submitLabel="Add Expense" onSubmit={handleSubmit} />
+    </Card>
   );
 }
