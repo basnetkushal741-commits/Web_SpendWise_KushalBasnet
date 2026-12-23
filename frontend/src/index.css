@@ -2,12 +2,21 @@
 
 @theme {
   --font-sans: "Inter", Helvetica, Arial, sans-serif;
+
+  /* brand green from the Figma design */
   --color-brand-50: #f0fdf4;
-  --color-brand-100: #d1fae5;
-  --color-brand-200: #a7f3d0;
-  --color-brand-500: #10b981;
-  --color-brand-600: #059669;
-  --color-brand-700: #047857;
+  --color-brand-100: #ddf4e4;
+  --color-brand-200: #b6e6c6;
+  --color-brand-500: #1e9e57;
+  --color-brand-600: #17874a;
+  --color-brand-700: #136e3c;
+
+  --color-ink: #16251d;
+  --color-muted: #6b7a72;
+  --color-line: #e2e8e4;
+  --color-page: #f3f6f4;
+  --color-side: #0b3d2e;
+  --color-side-text: #b8d4c6;
 }
 
 html {
@@ -17,4 +26,5 @@ html {
 /* the design uses the font's normal line spacing, not Tailwind's 1.5 */
 body {
   line-height: normal;
+  color: var(--color-ink);
 }
