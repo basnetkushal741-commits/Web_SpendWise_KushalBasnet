@@ -1,20 +1,25 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import PageHeader from "../components/layout/PageHeader";
-import Container from "../components/layout/Container";
-import Button from "../components/ui/Button";
+import { Check, Search } from "lucide-react";
+import PageHeading from "../components/layout/PageHeading";
 import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
 import Select from "../components/ui/Select";
-import Input from "../components/ui/Input";
+import Pagination from "../components/ui/Pagination";
+import ConfirmDialog from "../components/ui/ConfirmDialog";
 import ExpenseTable from "../components/expenses/ExpenseTable";
 import { useAuth } from "../hooks/useAuth";
 import { useDebounce } from "../hooks/useDebounce";
+import { useCategories } from "../hooks/useCategories";
 import { getExpenses, deleteExpense } from "../api/expense";
-import { CATEGORY_NAMES } from "../constants/categories";
-import { formatMoney } from "../utils/format";
+import { formatMonth, formatMoney, recentMonths } from "../utils/format";
 
-export default function Expenses() {
-  const { user, isAdmin } = useAuth();
+const PAGE_SIZE = 8;
+
+// scope="all" is the admin version: every user's expenses with an Owner column
+export default function Expenses({ scope = "" }) {
+  const { user } = useAuth();
+  const { categories } = useCategories();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -23,8 +28,11 @@ export default function Expenses() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice || "");
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
-  const [showAll, setShowAll] = useState(false);
+  const [draft, setDraft] = useState({ category: "", month: "" });
+  const [applied, setApplied] = useState({ category: "", month: "" });
+  const [page, setPage] = useState(1);
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const debouncedSearch = useDebounce(search);
 
   // clear the notice from history so it does not show again on refresh
@@ -36,11 +44,7 @@ export default function Expenses() {
 
   useEffect(() => {
     let ignore = false;
-    getExpenses({
-      search: debouncedSearch,
-      category,
-      scope: showAll ? "all" : "",
-    })
+    getExpenses({ search: debouncedSearch, category: applied.category, scope })
       .then((data) => {
         if (ignore) return;
         setExpenses(data);
@@ -51,112 +55,135 @@ export default function Expenses() {
     return () => {
       ignore = true;
     };
-  }, [debouncedSearch, category, showAll]);
+  }, [debouncedSearch, applied.category, scope]);
 
-  async function handleDelete(id) {
-    setError("");
+  // the month filter runs in the browser, the dates are plain text
+  const visible = applied.month
+    ? expenses.filter((expense) => expense.expense_date.startsWith(applied.month))
+    : expenses;
+  const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const safePage = Math.min(page, pages);
+  const rows = visible.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const total = visible.reduce((sum, expense) => sum + expense.amount, 0);
+
+  async function confirmDelete() {
+    setDeleting(true);
     try {
-      await deleteExpense(id);
-      setExpenses((current) => current.filter((expense) => expense.id !== id));
+      await deleteExpense(toDelete.id);
+      setExpenses((current) => current.filter((expense) => expense.id !== toDelete.id));
       setNotice("Expense deleted");
     } catch (err) {
       setError(err.message);
+    } finally {
+      setDeleting(false);
+      setToDelete(null);
     }
   }
 
-  const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
-
   return (
     <>
-      <PageHeader
-        badge="Expenses"
-        title={showAll ? "All expenses" : "My expenses"}
-        subtitle="Search, filter, edit and delete your expenses."
-        actions={
-          <Button as={Link} to="/expenses/new">
-            Add expense
-          </Button>
-        }
-      />
-      <Container className="py-10">
-        <div className="mb-4 flex flex-col gap-3">
-          <Alert type="success">{notice}</Alert>
-          <Alert>{error}</Alert>
-        </div>
-
-        <div
-          className={`mb-6 grid gap-4 sm:grid-cols-2 lg:items-end ${
-            isAdmin ? "lg:grid-cols-[1fr_220px_auto]" : "lg:grid-cols-[1fr_220px]"
-          }`}
-        >
-          <Input
-            label="Search"
-            id="search"
+      <PageHeading
+        title={scope === "all" ? "All Users' Expenses" : "All Expenses"}
+        subtitle={scope === "all" ? "Every expense from every user." : "View and manage all your expenses."}
+      >
+        <div className="relative w-full sm:w-72">
+          <Search size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
+          <input
             type="search"
-            placeholder="Search by title"
+            aria-label="Search expenses"
+            placeholder="Search..."
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            className="min-h-11 w-full rounded-lg border border-line bg-white pr-4 pl-11 text-[15px] outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
           />
-          <Select
-            label="Category"
-            id="filter-category"
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-          >
-            <option value="">All categories</option>
-            {CATEGORY_NAMES.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
+        </div>
+      </PageHeading>
+
+      <div className="mb-4 flex flex-col gap-3">
+        <Alert type="success">{notice}</Alert>
+        <Alert>{error}</Alert>
+      </div>
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          setApplied(draft);
+          setPage(1);
+        }}
+        className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end"
+      >
+        <div className="sm:w-52">
+          <Select aria-label="Category" value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })}>
+            <option value="">All Categories</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.name}>{category.name}</option>
             ))}
           </Select>
-          {isAdmin && (
-            <label className="flex min-h-12 items-center gap-2 text-sm font-medium text-slate-700">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-emerald-500"
-                checked={showAll}
-                onChange={(event) => {
-                  setLoading(true);
-                  setShowAll(event.target.checked);
-                }}
-              />
-              Show all users
-            </label>
-          )}
         </div>
+        <div className="sm:w-52">
+          <Select aria-label="Time" value={draft.month} onChange={(event) => setDraft({ ...draft, month: event.target.value })}>
+            <option value="">All Time</option>
+            {recentMonths().map((month) => (
+              <option key={month} value={month}>{formatMonth(month)}</option>
+            ))}
+          </Select>
+        </div>
+        <Button type="submit">
+          <Check size={18} aria-hidden="true" />
+          Apply
+        </Button>
+      </form>
 
+      <div className="overflow-hidden rounded-[18px] bg-white shadow-[0_2px_10px_rgba(22,37,29,0.06)]">
         {loading ? (
-          <p className="text-slate-500">Loading expenses...</p>
-        ) : expenses.length === 0 ? (
-          <div className="rounded-3xl border border-slate-200 bg-slate-50 px-6 py-14 text-center">
+          <p className="p-8 text-muted">Loading expenses...</p>
+        ) : visible.length === 0 ? (
+          <div className="px-6 py-16 text-center">
             <p className="text-lg font-semibold">No expenses found</p>
-            <p className="mt-1 text-slate-500">
-              {search || category
-                ? "Try a different search or category."
+            <p className="mt-1 text-muted">
+              {search || applied.category || applied.month
+                ? "Try a different search or filter."
                 : "Add your first expense to get started."}
             </p>
-            <div className="mt-6 flex justify-center">
-              <Button as={Link} to="/expenses/new">
-                Add expense
-              </Button>
-            </div>
+            {scope !== "all" && (
+              <div className="mt-6 flex justify-center">
+                <Button as={Link} to="/expenses/new">Add Expense</Button>
+              </div>
+            )}
           </div>
         ) : (
           <>
             <ExpenseTable
-              expenses={expenses}
+              expenses={rows}
+              startNumber={(safePage - 1) * PAGE_SIZE + 1}
               currentUser={user}
-              showOwner={showAll}
-              onDelete={handleDelete}
+              showOwner={scope === "all"}
+              onDelete={setToDelete}
             />
-            <p className="mt-4 text-right text-sm text-slate-500">
-              {expenses.length} expense{expenses.length === 1 ? "" : "s"} · Total{" "}
-              <b className="text-slate-900">{formatMoney(total)}</b>
-            </p>
+            <div className="border-t border-line">
+              <Pagination page={safePage} pageSize={PAGE_SIZE} total={visible.length} onChange={setPage} />
+            </div>
           </>
         )}
-      </Container>
+      </div>
+      {!loading && visible.length > 0 && (
+        <p className="mt-4 text-right text-sm text-muted">
+          Total of these expenses: <b className="text-ink">{formatMoney(total)}</b>
+        </p>
+      )}
+
+      {toDelete && (
+        <ConfirmDialog
+          title="Delete expense?"
+          message={`"${toDelete.title}" (${formatMoney(toDelete.amount)}) will be removed for good.`}
+          busy={deleting}
+          onConfirm={confirmDelete}
+          onClose={() => setToDelete(null)}
+        />
+      )}
     </>
   );
 }

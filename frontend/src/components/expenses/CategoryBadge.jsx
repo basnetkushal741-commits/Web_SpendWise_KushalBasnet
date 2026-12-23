@@ -1,12 +1,7 @@
-import { categoryColor } from "../../constants/categories";
+import Badge from "../ui/Badge";
+import { useCategories } from "../../hooks/useCategories";
 
 export default function CategoryBadge({ name }) {
-  return (
-    <span
-      className="inline-block rounded-full px-3 py-1 text-xs font-semibold text-slate-800"
-      style={{ backgroundColor: categoryColor(name) }}
-    >
-      {name}
-    </span>
-  );
+  const { colorOf } = useCategories();
+  return <Badge color={colorOf(name)}>{name}</Badge>;
 }

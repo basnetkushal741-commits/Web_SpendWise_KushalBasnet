@@ -1,10 +1,8 @@
 import { api } from "./client";
 
-export function registerUser({ name, email, password }) {
-  return api("/auth/register", {
-    method: "POST",
-    body: { name, email, password },
-  });
+// formData holds name, email, password and the avatar file
+export function registerUser(formData) {
+  return api("/auth/register", { method: "POST", body: formData });
 }
 
 export function loginUser({ email, password }) {
